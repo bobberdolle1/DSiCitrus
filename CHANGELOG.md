@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [v1.0.0] - 2026-08-28
+
+### Added
+- Initial public release of DSiCitrus for Nintendo DSi.
+- Full-screen uniform RGB white (`#FFFFFF`) treatment mode for LCD de-yellowing.
+- Screen target selection: Both Screens (`A`), Top Screen only (`X`), Bottom Screen only (`B`).
+- Configurable timer presets: 6h, 12h, 24h (default), 48h, and Unlimited.
+- Non-intrusive 5-second status overlay (`SELECT`) displaying elapsed time, remaining time, power/battery state.
+- Safety controls: Hold `START` for 2 seconds to cancel treatment; Emergency combo (`L+R+START+SELECT`).
+- Safe transition to black screens upon timer completion without abrupt power cuts.
+- LCD Diagnostics mode (`Y`) with 7 test patterns: Pure White, Pure Black, Pure Red, Pure Green, Pure Blue, 50% Gray, and smooth 192-phase RGB color cycle with adjustable speed.
+- Modern devkitPro / libnds v2 / Calico integration with safe `pmMainLoop()` power management and lid sleep support.
+- Embedded 32x32 custom citrus icon and metadata for TWiLight Menu++ and Unlaunch.

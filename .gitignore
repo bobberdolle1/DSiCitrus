@@ -1,0 +1,17 @@
+# Build output
+build/
+*.o
+*.elf
+*.map
+
+# IDE / Editor files
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.nds

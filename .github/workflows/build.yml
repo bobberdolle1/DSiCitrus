@@ -1,0 +1,34 @@
+name: Build DSiCitrus
+
+on:
+  push:
+    branches: [ "main" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          dkp-pacman -Syu --noconfirm
+          dkp-pacman -S --noconfirm --needed nds-dev
+
+      - name: Build DSiCitrus.nds
+        run: |
+          make
+
+      - name: Upload NDS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DSiCitrus.nds
+          path: DSiCitrus.nds
+          if-no-files-found: error
