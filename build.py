@@ -11,7 +11,7 @@ build_dir.mkdir(parents=True, exist_ok=True)
 dkp_root = Path("C:/devkitPro")
 gcc_bin = dkp_root / "devkitARM" / "bin" / "arm-none-eabi-gcc.exe"
 ndstool_bin = dkp_root / "tools" / "bin" / "ndstool.exe"
-arm7_bin = dkp_root / "calico" / "bin" / "ds7_sphynx.elf"
+arm7_bin = dkp_root / "libnds" / "default.elf"
 icon_bmp = project_root / "icon.bmp"
 
 cflags = [
@@ -25,7 +25,7 @@ cflags = [
 ]
 
 ldflags = [
-    f"-specs={dkp_root}/calico/share/ds9.specs",
+    f"-specs={dkp_root}/calico/share/ds9-legacy.specs",
     "-g", "-mthumb", "-mthumb-interwork",
     f"-L{dkp_root}/libnds/lib",
     f"-L{dkp_root}/calico/lib",

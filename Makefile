@@ -29,13 +29,13 @@ CFLAGS   := $(ARCH) -g -Wall -O2 -D__NDS__ -DARM9 \
             -I$(DEVKITPRO)/calico/include \
             -I$(CURDIR)/include
 
-LDFLAGS  := -specs=$(DEVKITPRO)/calico/share/ds9.specs \
+LDFLAGS  := -specs=$(DEVKITPRO)/calico/share/ds9-legacy.specs \
             -g $(ARCH) \
             -L$(DEVKITPRO)/libnds/lib \
             -L$(DEVKITPRO)/calico/lib \
             -lnds9 -lcalico_ds9
 
-ARM7_BIN := $(DEVKITPRO)/calico/bin/ds7_sphynx.elf
+ARM7_BIN := $(DEVKITPRO)/libnds/default.elf
 
 CFILES   := $(wildcard $(SOURCES)/*.c)
 OBJS     := $(patsubst $(SOURCES)/%.c, $(BUILD)/%.o, $(CFILES))
