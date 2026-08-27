@@ -175,9 +175,11 @@ static void setBackdrops(uint16_t topColor, uint16_t bottomColor) {
     setBackdropColorSub(bottomColor);
 }
 
-// Show/hide consoles
+// Show/hide consoles and enable/disable background layers
 static void setConsolesVisible(bool visible) {
     if (visible) {
+        videoSetMode(MODE_0_2D | DISPLAY_BG0_ACTIVE);
+        videoSetModeSub(MODE_0_2D | DISPLAY_BG0_ACTIVE);
         bgShow(topConsole.bgId);
         bgShow(bottomConsole.bgId);
     } else {
@@ -187,6 +189,8 @@ static void setConsolesVisible(bool visible) {
         consoleClear();
         bgHide(topConsole.bgId);
         bgHide(bottomConsole.bgId);
+        videoSetMode(MODE_0_2D);
+        videoSetModeSub(MODE_0_2D);
     }
 }
 
@@ -397,8 +401,9 @@ int main(void) {
     vramSetBankA(VRAM_A_MAIN_BG);
     vramSetBankC(VRAM_C_SUB_BG);
 
-    videoSetMode(MODE_0_2D);
-    videoSetModeSub(MODE_0_2D);
+    // Set video modes with BG0 active for text console
+    videoSetMode(MODE_0_2D | DISPLAY_BG0_ACTIVE);
+    videoSetModeSub(MODE_0_2D | DISPLAY_BG0_ACTIVE);
 
     // Main engine on Top LCD
     lcdMainOnTop();
@@ -415,7 +420,7 @@ int main(void) {
 
     // 3. Main Power-Managed Loop
     while (pmMainLoop()) {
-        swiWaitForVBlank();
+        threadWaitForVBlank();
         scanKeys();
 
         uint32_t kDown = keysDown();
@@ -543,8 +548,8 @@ int main(void) {
             // SELECT button toggles/refreshes 5-second status overlay
             if (kDown & KEY_SELECT) {
                 overlayFramesRemaining = 300; // 5 seconds at 60 FPS
-                PrintConsole* targetCons = (currentTarget == TARGET_BOTTOM) ? &topConsole : &bottomConsole;
-                bgShow(targetCons->bgId);
+                setBackdrops(COLOR_BLACK, COLOR_BLACK);
+                setConsolesVisible(true);
                 renderStatusOverlay();
             }
 
@@ -563,8 +568,8 @@ int main(void) {
                 if (overlayFramesRemaining < 60) {
                     overlayFramesRemaining = 60;
                 }
-                PrintConsole* targetCons = (currentTarget == TARGET_BOTTOM) ? &topConsole : &bottomConsole;
-                bgShow(targetCons->bgId);
+                setBackdrops(COLOR_BLACK, COLOR_BLACK);
+                setConsolesVisible(true);
                 renderStatusOverlay();
             } else {
                 startHoldFrames = 0;
@@ -575,10 +580,8 @@ int main(void) {
                 overlayFramesRemaining--;
                 if (overlayFramesRemaining == 0) {
                     // Hide overlay again - pure white/black restored!
-                    PrintConsole* targetCons = (currentTarget == TARGET_BOTTOM) ? &topConsole : &bottomConsole;
-                    consoleSelect(targetCons);
-                    consoleClear();
-                    bgHide(targetCons->bgId);
+                    setConsolesVisible(false);
+                    applyTreatmentColors();
                 } else if (frameCounter % 30 == 0) {
                     renderStatusOverlay();
                 }
@@ -632,10 +635,12 @@ int main(void) {
             if (kDown & KEY_SELECT) {
                 diagShowOSD = (diagShowOSD ? false : true);
                 if (diagShowOSD) {
+                    videoSetModeSub(MODE_0_2D | DISPLAY_BG0_ACTIVE);
                     bgShow(bottomConsole.bgId);
                     diagOSDFrames = 300;
                 } else {
                     bgHide(bottomConsole.bgId);
+                    videoSetModeSub(MODE_0_2D);
                     diagOSDFrames = 0;
                 }
                 updateDiag = true;
@@ -664,6 +669,7 @@ int main(void) {
                 if (diagOSDFrames == 0 && diagShowOSD) {
                     diagShowOSD = false;
                     bgHide(bottomConsole.bgId);
+                    videoSetModeSub(MODE_0_2D);
                 }
             }
 
