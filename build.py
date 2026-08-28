@@ -11,26 +11,22 @@ build_dir.mkdir(parents=True, exist_ok=True)
 dkp_root = Path("C:/devkitPro")
 gcc_bin = dkp_root / "devkitARM" / "bin" / "arm-none-eabi-gcc.exe"
 ndstool_bin = dkp_root / "tools" / "bin" / "ndstool.exe"
-arm7_bin = dkp_root / "libnds" / "default.elf"
+arm7_bin = dkp_root / "libnds" / "default.elf"   # classic ARM7 (libnds 0.7.4)
 icon_bmp = project_root / "icon.bmp"
 
 cflags = [
     "-march=armv5te", "-mtune=arm946e-s", "-fomit-frame-pointer", "-ffast-math",
     "-mthumb", "-mthumb-interwork",
-    "-g", "-Wall", "-O2",
-    "-D__NDS__", "-DARM9",
-    f"-I{dkp_root}/libnds/include",
-    f"-I{dkp_root}/calico/include",
-    f"-I{include_dir}",
+    "-g", "-Wall", "-O2", "-D__NDS__", "-DARM9",
+    "-I" + str(dkp_root / "libnds18" / "include"),
+    "-I" + str(include_dir),
 ]
 
 ldflags = [
-    f"-specs={dkp_root}/calico/share/ds9-legacy.specs",
+    "-specs=" + str(dkp_root / "devkitARM" / "arm-none-eabi" / "lib" / "ds_arm9.specs"),
     "-g", "-mthumb", "-mthumb-interwork",
-    f"-L{dkp_root}/libnds/lib",
-    f"-L{dkp_root}/calico/lib",
+    "-L" + str(dkp_root / "libnds18" / "lib"),
     "-lnds9",
-    "-lcalico_ds9",
 ]
 
 env = os.environ.copy()

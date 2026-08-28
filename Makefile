@@ -1,5 +1,6 @@
 #---------------------------------------------------------------------------------
 # DSiCitrus Makefile
+# Classic libnds runtime build (maximum loader compatibility)
 #---------------------------------------------------------------------------------
 .SUFFIXES:
 
@@ -25,15 +26,13 @@ INCLUDES := include
 ARCH     := -march=armv5te -mtune=arm946e-s -fomit-frame-pointer -ffast-math -mthumb -mthumb-interwork
 
 CFLAGS   := $(ARCH) -g -Wall -O2 -D__NDS__ -DARM9 \
-            -I$(DEVKITPRO)/libnds/include \
-            -I$(DEVKITPRO)/calico/include \
+            -I$(DEVKITPRO)/libnds18/include \
             -I$(CURDIR)/include
 
-LDFLAGS  := -specs=$(DEVKITPRO)/calico/share/ds9-legacy.specs \
+LDFLAGS  := -specs=$(DEVKITARM)/arm-none-eabi/lib/ds_arm9.specs \
             -g $(ARCH) \
-            -L$(DEVKITPRO)/libnds/lib \
-            -L$(DEVKITPRO)/calico/lib \
-            -lnds9 -lcalico_ds9
+            -L$(DEVKITPRO)/libnds18/lib \
+            -lnds9
 
 ARM7_BIN := $(DEVKITPRO)/libnds/default.elf
 

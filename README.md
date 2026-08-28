@@ -14,9 +14,9 @@ Inspired by [GreenCitrus](https://github.com/Vyacguru/GreenCitrus) for Nintendo 
   - `X`: Top screen only (bottom screen remains black)
   - `B`: Bottom screen only (top screen remains black)
 - **Timer Presets**: 6 hours, 12 hours, 24 hours (default), 48 hours, and Unlimited.
-- **Temporary Status Overlay**: Press `SELECT` during treatment to view a 5-second status HUD (elapsed time, remaining time, battery level, AC charging status) without interrupting the session.
+- **Temporary Status Overlay**: Press `SELECT` during treatment to view a 5-second status HUD (elapsed time, remaining time, battery level) without interrupting the session.
 - **Safe Power & Session Management**:
-  - Built with modern `calico` and `libnds` v2 using `pmMainLoop()`.
+  - Built with the classic, battle-tested `libnds` runtime for maximum loader compatibility.
   - Native sleep mode when the DSi hinge is closed.
   - Safe transition to black screens upon timer completion (leaves console on safely).
   - Clean cancel mechanism (hold `START` for 2 seconds) and emergency reset (`L+R+START+SELECT`).
@@ -72,7 +72,10 @@ Inspired by [GreenCitrus](https://github.com/Vyacguru/GreenCitrus) for Nintendo 
 ## Building from Source
 
 ### Prerequisites
-- [devkitPro](https://devkitpro.org/) with `devkitARM`, `libnds` (v2), and `calico`.
+- [devkitPro](https://devkitpro.org/) with `devkitARM`.
+- Classic `libnds` **1.8.3** runtime installed as `$(DEVKITPRO)/libnds18`
+  (headers + `libnds9.a`), and the classic default ARM7 binary as
+  `$(DEVKITPRO)/libnds/default.elf` (from the `default-arm7` package, v0.7.4).
 - `ndstool` (included in devkitPro tools).
 
 ### Compilation

@@ -5,6 +5,9 @@
     Copyright (C) 2026
     Based on GreenCitrus concepts for Nintendo 3DS.
     Licensed under MIT License.
+
+    Built against classic libnds runtime for maximum
+    loader compatibility (Unlaunch / TWiLight Menu++ / flashcarts).
 ---------------------------------------------------------------------------------*/
 
 #include <nds.h>
@@ -116,7 +119,7 @@ static int diagCyclePhase = 0; // 0..191
 static bool diagShowOSD = true;
 static int diagOSDFrames = 180; // 3 seconds initial OSD
 
-// Helper: Format seconds to HH:MM:SS
+// Helper: Format seconds to HHH:MM:SS
 static void formatTime(uint32_t totalSec, char* buffer, size_t size) {
     uint32_t h = totalSec / 3600;
     uint32_t m = (totalSec % 3600) / 60;
@@ -124,13 +127,10 @@ static void formatTime(uint32_t totalSec, char* buffer, size_t size) {
     snprintf(buffer, size, "%02" PRIu32 ":%02" PRIu32 ":%02" PRIu32, h, m, s);
 }
 
-// Helper: Get battery and power status string
+// Helper: Get battery status string (classic libnds: level 0..15, charging not exposed)
 static void getBatteryInfoString(char* buffer, size_t size) {
-    unsigned batt = pmGetBatteryState();
-    bool charging = (batt & PM_BATT_CHARGING) != 0;
-    unsigned level = PM_BATT_LEVEL(batt);
-
-    int bars = (level * 4 + 7) / 15;
+    u32 level = getBatteryLevel();
+    int bars = (int)((level * 4 + 7) / 15);
     if (bars > 4) bars = 4;
     if (bars < 0) bars = 0;
 
@@ -140,9 +140,7 @@ static void getBatteryInfoString(char* buffer, size_t size) {
     }
     barStr[4] = '\0';
 
-    snprintf(buffer, size, "[%s] %s", 
-             barStr, 
-             charging ? "AC Connected / Charging" : "On Battery");
+    snprintf(buffer, size, "[%s] (%lu/15)", barStr, (unsigned long)level);
 }
 
 // Compute smooth RGB15 color from 0..191 phase
@@ -153,18 +151,12 @@ static uint16_t computeCycleColor(int phase) {
 
     int r = 0, g = 0, b = 0;
     switch (section) {
-        case 0: // Red -> Yellow (R=31, G 0..31, B=0)
-            r = 31; g = step; b = 0; break;
-        case 1: // Yellow -> Green (R 31..0, G=31, B=0)
-            r = 31 - step; g = 31; b = 0; break;
-        case 2: // Green -> Cyan (R=0, G=31, B 0..31)
-            r = 0; g = 31; b = step; break;
-        case 3: // Cyan -> Blue (R=0, G 31..0, B=31)
-            r = 0; g = 31 - step; b = 31; break;
-        case 4: // Blue -> Magenta (R 0..31, G=0, B=31)
-            r = step; g = 0; b = 31; break;
-        case 5: // Magenta -> Red (R=31, G=0, B 31..0)
-            r = 31; g = 0; b = 31 - step; break;
+        case 0: r = 31; g = step; b = 0; break;        // Red -> Yellow
+        case 1: r = 31 - step; g = 31; b = 0; break;   // Yellow -> Green
+        case 2: r = 0; g = 31; b = step; break;        // Green -> Cyan
+        case 3: r = 0; g = 31 - step; b = 31; break;   // Cyan -> Blue
+        case 4: r = step; g = 0; b = 31; break;        // Blue -> Magenta
+        case 5: r = 31; g = 0; b = 31 - step; break;   // Magenta -> Red
     }
     return RGB15(r, g, b);
 }
@@ -214,7 +206,6 @@ static void renderMainMenu(void) {
     char battStr[64];
     getBatteryInfoString(battStr, sizeof(battStr));
 
-    // Top Screen: Info, Branding, Instructions
     consoleSelect(&topConsole);
     consoleClear();
     iprintf("\x1b[1;33m================================\x1b[0m\n");
@@ -222,7 +213,7 @@ static void renderMainMenu(void) {
     iprintf("  %s\n", APP_SUBTITLE);
     iprintf("\x1b[1;33m================================\x1b[0m\n\n");
 
-    iprintf("\x1b[1;37mSystem:\x1b[0m %s\n", isDSiMode() ? "Nintendo DSi" : "Nintendo DS/DSi");
+    iprintf("\x1b[1;37mSystem:\x1b[0m %s\n", isDSiMode() ? "Nintendo DSi" : "Nintendo DS");
     iprintf("\x1b[1;37mPower:\x1b[0m  %s\n\n", battStr);
 
     iprintf("\x1b[1;31mIMPORTANT ADVICE:\x1b[0m\n");
@@ -231,7 +222,6 @@ static void renderMainMenu(void) {
     iprintf("starting treatment!\n\n");
     iprintf("Keep console plugged into AC.\n");
 
-    // Bottom Screen: Interactive Controls & Preset Selector
     consoleSelect(&bottomConsole);
     consoleClear();
     iprintf("\x1b[1;36m-------- START TREATMENT -------\x1b[0m\n");
@@ -280,7 +270,7 @@ static void renderCountdownScreen(void) {
     iprintf(" \x1b[1;33mHold START (2s)\x1b[0m\n");
     iprintf("   Stop treatment / return menu\n\n");
     iprintf(" \x1b[1;33mL+R+START+SELECT\x1b[0m\n");
-    iprintf("   Emergency reset\n\n");
+    iprintf("   Emergency exit\n\n");
     iprintf(" \x1b[1;33mPower Button\x1b[0m\n");
     iprintf("   Tap = Exit, Hold = Power Off\n");
 }
@@ -291,7 +281,7 @@ static void renderStatusOverlay(void) {
     formatTime(treatmentSecondsElapsed, elapsedStr, sizeof(elapsedStr));
 
     if (treatmentDurationTarget > 0) {
-        uint32_t rem = (treatmentSecondsElapsed < treatmentDurationTarget) ? 
+        uint32_t rem = (treatmentSecondsElapsed < treatmentDurationTarget) ?
                        (treatmentDurationTarget - treatmentSecondsElapsed) : 0;
         formatTime(rem, remainStr, sizeof(remainStr));
     } else {
@@ -314,7 +304,7 @@ static void renderStatusOverlay(void) {
     iprintf("\x1b[1;37mTarget:\x1b[0m    %s (#FFFFFF)\n", modeStr);
     iprintf("\x1b[1;37mElapsed:\x1b[0m   %s\n", elapsedStr);
     iprintf("\x1b[1;37mRemaining:\x1b[0m %s\n", remainStr);
-    iprintf("\x1b[1;37mPower:\x1b[0m     %s\n\n", battStr);
+    iprintf("\x1b[1;37mBattery:\x1b[0m   %s\n\n", battStr);
 
     if (startHoldFrames > 0) {
         int progress = (startHoldFrames * 10) / START_HOLD_REQUIRED_FRAMES;
@@ -358,12 +348,6 @@ static void renderCompletionScreen(void) {
 
 // Render Diagnostics OSD
 static void renderDiagnosticsOSD(void) {
-    if (!diagShowOSD) {
-        consoleSelect(&bottomConsole);
-        consoleClear();
-        return;
-    }
-
     consoleSelect(&bottomConsole);
     consoleClear();
     iprintf("\x1b[1;36m======= LCD DIAGNOSTICS ========\x1b[0m\n");
@@ -395,9 +379,18 @@ static void applyDiagnosticsPattern(void) {
     setBackdrops(color, color);
 }
 
+// Reset to menu state
+static void gotoMenu(void) {
+    currentState = STATE_MENU;
+    setBackdrops(COLOR_BLACK, COLOR_BLACK);
+    setConsolesVisible(true);
+    renderMainMenu();
+}
+
 // Main entry point
 int main(void) {
     // 1. Initialize video memory and 2D engines
+    powerOn(POWER_ALL_2D);
     vramSetBankA(VRAM_A_MAIN_BG);
     vramSetBankC(VRAM_C_SUB_BG);
 
@@ -408,25 +401,37 @@ int main(void) {
     // Main engine on Top LCD
     lcdMainOnTop();
 
+    // Make sure both backlights are on (documented API)
+    powerOn(PM_BACKLIGHT_TOP | PM_BACKLIGHT_BOTTOM);
+
     // 2. Initialize consoles on both displays
     consoleInit(&topConsole, 0, BgType_Text4bpp, BgSize_T_256x256, 31, 0, true, true);
     consoleInit(&bottomConsole, 0, BgType_Text4bpp, BgSize_T_256x256, 31, 0, false, true);
 
+    // Key repeat for comfortable D-Pad navigation
+    keysSetRepeat(30, 10);
+
     // Initial backdrop color: black
     setBackdrops(COLOR_BLACK, COLOR_BLACK);
     setConsolesVisible(true);
-
     renderMainMenu();
 
-    // 3. Main Power-Managed Loop
-    while (pmMainLoop()) {
-        threadWaitForVBlank();
+    // 3. Main loop (classic libnds runtime)
+    while (true) {
+        swiWaitForVBlank();
         scanKeys();
 
         uint32_t kDown = keysDown();
+        uint32_t kRep = keysDownRepeat();
         uint32_t kHeld = keysHeld();
 
         frameCounter++;
+
+        // Emergency exit: L + R + START + SELECT
+        if ((kHeld & (KEY_L | KEY_R | KEY_START | KEY_SELECT)) ==
+            (KEY_L | KEY_R | KEY_START | KEY_SELECT)) {
+            break;
+        }
 
         // -------------------------------------------------------------
         // STATE: MAIN MENU
@@ -434,13 +439,13 @@ int main(void) {
         if (currentState == STATE_MENU) {
             bool updateMenu = false;
 
-            // Timer Preset Selection (UP / DOWN)
-            if (kDown & KEY_UP) {
+            // Timer Preset Selection (UP / DOWN with key repeat)
+            if (kRep & KEY_UP) {
                 if (currentPreset > 0) {
                     currentPreset = (TimerPreset)(currentPreset - 1);
                     updateMenu = true;
                 }
-            } else if (kDown & KEY_DOWN) {
+            } else if (kRep & KEY_DOWN) {
                 if (currentPreset < PRESET_COUNT - 1) {
                     currentPreset = (TimerPreset)(currentPreset + 1);
                     updateMenu = true;
@@ -448,48 +453,38 @@ int main(void) {
             }
 
             // Start Treatments
-            if (kDown & KEY_A) { // Both Screens
+            if (kDown & KEY_A) {
                 currentTarget = TARGET_BOTH;
-                currentState = STATE_COUNTDOWN;
-                countdownSecondsRemaining = 5;
-                frameCounter = 0;
-                setBackdrops(COLOR_BLACK, COLOR_BLACK);
-                setConsolesVisible(true);
-                renderCountdownScreen();
-            } else if (kDown & KEY_X) { // Top Screen
+            } else if (kDown & KEY_X) {
                 currentTarget = TARGET_TOP;
-                currentState = STATE_COUNTDOWN;
-                countdownSecondsRemaining = 5;
-                frameCounter = 0;
-                setBackdrops(COLOR_BLACK, COLOR_BLACK);
-                setConsolesVisible(true);
-                renderCountdownScreen();
-            } else if (kDown & KEY_B) { // Bottom Screen
+            } else if (kDown & KEY_B) {
                 currentTarget = TARGET_BOTTOM;
+            }
+
+            if (kDown & (KEY_A | KEY_X | KEY_B)) {
                 currentState = STATE_COUNTDOWN;
                 countdownSecondsRemaining = 5;
                 frameCounter = 0;
                 setBackdrops(COLOR_BLACK, COLOR_BLACK);
                 setConsolesVisible(true);
                 renderCountdownScreen();
-            } else if (kDown & KEY_Y) { // Diagnostics Mode
+            } else if (kDown & KEY_Y) {
+                // Diagnostics Mode
                 currentState = STATE_DIAGNOSTICS;
                 diagMode = DIAG_WHITE;
                 diagAutoCycle = false;
                 diagShowOSD = true;
                 diagOSDFrames = 180;
-                setConsolesVisible(true);
-                consoleSelect(&topConsole);
-                consoleClear();
-                bgHide(topConsole.bgId); // Top screen shows pure pattern
-                applyDiagnosticsPattern();
+                setBackdrops(COLOR_WHITE, COLOR_WHITE);
+                videoSetMode(MODE_0_2D);
+                bgHide(topConsole.bgId);   // Top screen shows pure pattern
                 renderDiagnosticsOSD();
-            } else if (kDown & KEY_START) { // Exit to Loader
-                break;
+            } else if (kDown & KEY_START) {
+                break; // Exit to loader
             }
 
-            // Periodic status update (battery / power)
-            if (updateMenu || (frameCounter % 60 == 0)) {
+            // Periodic status update (battery)
+            if (updateMenu || (frameCounter % 120 == 0)) {
                 renderMainMenu();
             }
         }
@@ -498,12 +493,8 @@ int main(void) {
         // STATE: TREATMENT COUNTDOWN (5 seconds)
         // -------------------------------------------------------------
         else if (currentState == STATE_COUNTDOWN) {
-            // Cancel countdown if START pressed
-            if (kDown & KEY_START) {
-                currentState = STATE_MENU;
-                setBackdrops(COLOR_BLACK, COLOR_BLACK);
-                setConsolesVisible(true);
-                renderMainMenu();
+            if (kDown & (KEY_START | KEY_B)) {
+                gotoMenu();
                 continue;
             }
 
@@ -535,7 +526,6 @@ int main(void) {
             if (frameCounter % 60 == 0) {
                 treatmentSecondsElapsed++;
 
-                // Check timer expiration
                 if (treatmentDurationTarget > 0 && treatmentSecondsElapsed >= treatmentDurationTarget) {
                     currentState = STATE_COMPLETE;
                     setBackdrops(COLOR_BLACK, COLOR_BLACK);
@@ -545,7 +535,7 @@ int main(void) {
                 }
             }
 
-            // SELECT button toggles/refreshes 5-second status overlay
+            // SELECT button shows 5-second status overlay
             if (kDown & KEY_SELECT) {
                 overlayFramesRemaining = 300; // 5 seconds at 60 FPS
                 setBackdrops(COLOR_BLACK, COLOR_BLACK);
@@ -557,14 +547,9 @@ int main(void) {
             if (kHeld & KEY_START) {
                 startHoldFrames++;
                 if (startHoldFrames >= START_HOLD_REQUIRED_FRAMES) {
-                    // Cancel treatment and return to Menu
-                    currentState = STATE_MENU;
-                    setBackdrops(COLOR_BLACK, COLOR_BLACK);
-                    setConsolesVisible(true);
-                    renderMainMenu();
+                    gotoMenu();
                     continue;
                 }
-                // Show cancellation progress
                 if (overlayFramesRemaining < 60) {
                     overlayFramesRemaining = 60;
                 }
@@ -592,11 +577,8 @@ int main(void) {
         // STATE: TREATMENT COMPLETE
         // -------------------------------------------------------------
         else if (currentState == STATE_COMPLETE) {
-            if ((kDown & KEY_START) || (kDown & KEY_A) || (kDown & KEY_B)) {
-                currentState = STATE_MENU;
-                setBackdrops(COLOR_BLACK, COLOR_BLACK);
-                setConsolesVisible(true);
-                renderMainMenu();
+            if (kDown & (KEY_START | KEY_A | KEY_B)) {
+                gotoMenu();
             }
         }
 
@@ -606,23 +588,20 @@ int main(void) {
         else if (currentState == STATE_DIAGNOSTICS) {
             bool updateDiag = false;
 
-            // Pattern Navigation
-            if (kDown & KEY_LEFT) {
+            if (kRep & KEY_LEFT) {
                 diagMode = (DiagMode)((diagMode + DIAG_COUNT - 1) % DIAG_COUNT);
                 updateDiag = true;
-            } else if (kDown & KEY_RIGHT) {
+            } else if (kRep & KEY_RIGHT) {
                 diagMode = (DiagMode)((diagMode + 1) % DIAG_COUNT);
                 updateDiag = true;
             }
 
-            // Toggle Auto RGB Cycle
             if (kDown & KEY_A) {
                 diagAutoCycle = (diagAutoCycle ? false : true);
                 if (diagAutoCycle) diagMode = DIAG_CYCLE;
                 updateDiag = true;
             }
 
-            // Adjust Cycle Speed
             if (kDown & KEY_UP) {
                 if (diagCycleSpeed < 8) diagCycleSpeed *= 2;
                 updateDiag = true;
@@ -631,7 +610,6 @@ int main(void) {
                 updateDiag = true;
             }
 
-            // Toggle OSD
             if (kDown & KEY_SELECT) {
                 diagShowOSD = (diagShowOSD ? false : true);
                 if (diagShowOSD) {
@@ -646,12 +624,8 @@ int main(void) {
                 updateDiag = true;
             }
 
-            // Exit Diagnostics to Menu
             if (kDown & KEY_START) {
-                currentState = STATE_MENU;
-                setBackdrops(COLOR_BLACK, COLOR_BLACK);
-                setConsolesVisible(true);
-                renderMainMenu();
+                gotoMenu();
                 continue;
             }
 

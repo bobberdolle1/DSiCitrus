@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.1.0] - 2026-08-28
+
+### Fixed
+- **Critical:** Application froze on a white screen on real hardware and in melonDS.
+  The Calico-based ARM9 runtime hung before video initialization under standard
+  homebrew loaders. The project has been ported to the battle-tested classic
+  libnds runtime (libnds 1.8.3 + default ARM7), which is the combination used by
+  the vast majority of homebrew compatible with Unlaunch / TWiLight Menu++.
+- Main loop now uses the classic `swiWaitForVBlank()` pattern instead of
+  Calico's `pmMainLoop()` / `threadWaitForVBlank()`.
+
+### Changed
+- Battery status is now read via classic `getBatteryLevel()` (0-15).
+  Note: the AC/charging state is not exposed by the classic libnds API, so it is
+  no longer displayed (was shown by the Calico build).
+- Both backlights are explicitly powered on via the documented
+  `powerOn(PM_BACKLIGHT_TOP | PM_BACKLIGHT_BOTTOM)` API.
+- D-Pad navigation in menus uses key repeat (`keysSetRepeat`) for comfort.
+
 ## [v1.0.0] - 2026-08-28
 
 ### Added
