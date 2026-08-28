@@ -15,3 +15,5 @@ build/
 Thumbs.db
 desktop.ini
 *.nds
+*.png
+!icon.bmp
