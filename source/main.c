@@ -127,21 +127,6 @@ static void formatTime(uint32_t totalSec, char* buffer, size_t size) {
     snprintf(buffer, size, "%02" PRIu32 ":%02" PRIu32 ":%02" PRIu32, h, m, s);
 }
 
-// Helper: Get battery status string (classic libnds: level 0..15, charging not exposed)
-static void getBatteryInfoString(char* buffer, size_t size) {
-    u32 level = getBatteryLevel();
-    int bars = (int)((level * 4 + 7) / 15);
-    if (bars > 4) bars = 4;
-    if (bars < 0) bars = 0;
-
-    char barStr[6];
-    for (int i = 0; i < 4; i++) {
-        barStr[i] = (i < bars) ? '=' : '-';
-    }
-    barStr[4] = '\0';
-
-    snprintf(buffer, size, "[%s] (%lu/15)", barStr, (unsigned long)level);
-}
 
 // Compute smooth RGB15 color from 0..191 phase
 static uint16_t computeCycleColor(int phase) {
@@ -203,8 +188,7 @@ static void applyTreatmentColors(void) {
 
 // Render Main Menu
 static void renderMainMenu(void) {
-    char battStr[64];
-    getBatteryInfoString(battStr, sizeof(battStr));
+
 
     consoleSelect(&topConsole);
     consoleClear();
@@ -213,8 +197,7 @@ static void renderMainMenu(void) {
     iprintf("  %s\n", APP_SUBTITLE);
     iprintf("\x1b[1;33m================================\x1b[0m\n\n");
 
-    iprintf("\x1b[1;37mSystem:\x1b[0m %s\n", isDSiMode() ? "Nintendo DSi" : "Nintendo DS");
-    iprintf("\x1b[1;37mPower:\x1b[0m  %s\n\n", battStr);
+    iprintf("\x1b[1;37mSystem:\x1b[0m %s\n\n", isDSiMode() ? "Nintendo DSi" : "Nintendo DS");
 
     iprintf("\x1b[1;31mIMPORTANT ADVICE:\x1b[0m\n");
     iprintf("Set DSi brightness to \x1b[1;32mMAX\x1b[0m\n");
@@ -277,7 +260,7 @@ static void renderCountdownScreen(void) {
 
 // Render Status Overlay during Treatment
 static void renderStatusOverlay(void) {
-    char elapsedStr[32], remainStr[32], battStr[64];
+    char elapsedStr[32], remainStr[32];
     formatTime(treatmentSecondsElapsed, elapsedStr, sizeof(elapsedStr));
 
     if (treatmentDurationTarget > 0) {
@@ -288,7 +271,6 @@ static void renderStatusOverlay(void) {
         strcpy(remainStr, "Unlimited");
     }
 
-    getBatteryInfoString(battStr, sizeof(battStr));
 
     const char* modeStr = (currentTarget == TARGET_BOTH) ? "Both Screens" :
                           ((currentTarget == TARGET_TOP) ? "Top Screen" : "Bottom Screen");
@@ -304,7 +286,6 @@ static void renderStatusOverlay(void) {
     iprintf("\x1b[1;37mTarget:\x1b[0m    %s (#FFFFFF)\n", modeStr);
     iprintf("\x1b[1;37mElapsed:\x1b[0m   %s\n", elapsedStr);
     iprintf("\x1b[1;37mRemaining:\x1b[0m %s\n", remainStr);
-    iprintf("\x1b[1;37mBattery:\x1b[0m   %s\n\n", battStr);
 
     if (startHoldFrames > 0) {
         int progress = (startHoldFrames * 10) / START_HOLD_REQUIRED_FRAMES;

@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.1.1] - 2026-08-29
+
+### Fixed
+- **Critical:** Black screen freeze on real hardware. `getBatteryLevel()` from
+  classic libnds sends a FIFO request to the ARM7 and spins forever waiting for
+  a reply. Under nds-bootstrap / TWiLight Menu++ the ARM7 does not answer this
+  request, hanging the app before the first frame is drawn (black screen,
+  unresponsive buttons; worked in melonDS because its emulated ARM7 replies).
+  The battery readout has been removed entirely — the app no longer performs
+  any blocking FIFO requests.
+
 ## [v1.1.0] - 2026-08-28
 
 ### Fixed
