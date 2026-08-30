@@ -209,10 +209,8 @@ static void renderMainMenu(void) {
     consoleClear();
     iprintf("\x1b[1;36m-------- START TREATMENT -------\x1b[0m\n");
     iprintf(" \x1b[1;32mA\x1b[0m     Both screens (#FFFFFF)\n");
-    iprintf(" \x1b[1;32mX\x1b[0m     Top screen only\n");
-    iprintf(" \x1b[1;32mB\x1b[0m     Bottom screen only\n");
-    iprintf(" \x1b[1;32mY\x1b[0m     Diagnostics / LCD Test\n");
-    iprintf(" \x1b[1;32mSTART\x1b[0m Exit to Loader\n\n");
+    iprintf(" \x1b[1;32mSELECT\x1b[0m LCD Diagnostics / Test\n");
+    iprintf(" \x1b[1;32mSTART\x1b[0m  Exit to Loader\n\n");
 
     iprintf("\x1b[1;36m-------- TIMER PRESET ----------\x1b[0m\n");
     for (int i = 0; i < PRESET_COUNT; i++) {
@@ -433,23 +431,16 @@ int main(void) {
                 }
             }
 
-            // Start Treatments
+            // Start treatment (both screens) or diagnostics
             if (kDown & KEY_A) {
                 currentTarget = TARGET_BOTH;
-            } else if (kDown & KEY_X) {
-                currentTarget = TARGET_TOP;
-            } else if (kDown & KEY_B) {
-                currentTarget = TARGET_BOTTOM;
-            }
-
-            if (kDown & (KEY_A | KEY_X | KEY_B)) {
                 currentState = STATE_COUNTDOWN;
                 countdownSecondsRemaining = 5;
                 frameCounter = 0;
                 setBackdrops(COLOR_BLACK, COLOR_BLACK);
                 setConsolesVisible(true);
                 renderCountdownScreen();
-            } else if (kDown & KEY_Y) {
+            } else if (kDown & KEY_SELECT) {
                 // Diagnostics Mode
                 currentState = STATE_DIAGNOSTICS;
                 diagMode = DIAG_WHITE;

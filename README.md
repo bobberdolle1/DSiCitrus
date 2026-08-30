@@ -36,10 +36,8 @@ Inspired by [GreenCitrus](https://github.com/Vyacguru/GreenCitrus) for Nintendo 
 ## Usage
 
 ### Main Menu
-- **`A`**: Start treatment on **Both screens**
-- **`X`**: Start treatment on **Top screen only**
-- **`B`**: Start treatment on **Bottom screen only**
-- **`Y`**: Open **LCD Diagnostics** mode
+- **`A`**: Start treatment on **both screens** (`#FFFFFF`)
+- **`SELECT`**: Open **LCD Diagnostics** mode
 - **`D-Pad UP / DOWN`**: Change timer preset (6h / 12h / 24h / 48h / Unlimited)
 - **`START`**: Exit cleanly to loader
 
@@ -55,6 +53,11 @@ Inspired by [GreenCitrus](https://github.com/Vyacguru/GreenCitrus) for Nintendo 
 - **`D-Pad UP / DOWN`**: Adjust cycle speed (1x, 2x, 4x, 8x).
 - **`SELECT`**: Toggle on-screen display (OSD) text on/off.
 - **`START`**: Return to Main Menu.
+
+> **Note:** Individual top/bottom screen treatment was removed in v1.2.0: the
+> `X`/`Y` buttons are not forwarded to homebrew by nds-bootstrap when launched
+> in DSi mode (see [issue #1](https://github.com/bobberdolle1/DSiCitrus/issues/1)).
+> Treating both screens simultaneously is the recommended usage anyway.
 
 ---
 

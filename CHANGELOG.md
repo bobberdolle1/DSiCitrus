@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.2.0] - 2026-08-29
+
+### Changed
+- **Treatment always targets both screens.** Individual top-screen / bottom-screen
+  options removed: the `X`/`Y` buttons are not forwarded to homebrew by
+  nds-bootstrap when the app is launched in DSi mode from TWiLight Menu++
+  (confirmed with an on-screen `keysCurrent()` debug build; see issue #1).
+  Treating both screens at once is the primary use case anyway.
+- **Diagnostics mode moved from `Y` to `SELECT`** in the main menu for the same
+  reason. The in-diagnostics `SELECT` OSD toggle is unaffected.
+
+### Compatibility note
+- Workaround for keeping the removed features: in TWiLight Menu++ open
+  Per-Game Settings for DSiCitrus (`Y` on the ROM) and set **Run in DSi Mode**
+  to off, then `X`/`Y` work again. See issue #1 for details.
+
 ## [v1.1.1] - 2026-08-29
 
 ### Fixed
