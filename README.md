@@ -9,10 +9,7 @@ Inspired by [GreenCitrus](https://github.com/Vyacguru/GreenCitrus) for Nintendo 
 ## Features
 
 - **True Uniform Full-Spectrum White**: Direct 15-bit hardware RGB output ($R=31, G=31, B=31$ / `#FFFFFF`) with zero on-screen text, borders, or artifacts during treatment.
-- **Selective Screen Treatment**:
-  - `A`: Both screens
-  - `X`: Top screen only (bottom screen remains black)
-  - `B`: Bottom screen only (top screen remains black)
+- **Both-screen Treatment**: Press `A` in the main menu to start treatment on both screens.
 - **Timer Presets**: 6 hours, 12 hours, 24 hours (default), 48 hours, and Unlimited.
 - **Temporary Status Overlay**: Press `SELECT` during treatment to view a 5-second status HUD (elapsed time, remaining time, battery level) without interrupting the session.
 - **Safe Power & Session Management**:
@@ -21,7 +18,7 @@ Inspired by [GreenCitrus](https://github.com/Vyacguru/GreenCitrus) for Nintendo 
   - Safe transition to black screens upon timer completion (leaves console on safely).
   - Clean cancel mechanism (hold `START` for 2 seconds) and emergency reset (`L+R+START+SELECT`).
   - Read-only execution: zero filesystem writes during operation.
-- **LCD Diagnostics Mode (`Y`)**: 7 test patterns (White, Black, Red, Green, Blue, 50% Gray, and smooth RGB Color Cycle) to check for yellowing, stuck pixels, clouding, backlight bleed, and top/bottom color uniformity.
+- **LCD Diagnostics Mode (`SELECT` from the main menu)**: 7 test patterns (White, Black, Red, Green, Blue, 50% Gray, and smooth RGB Color Cycle) to check for yellowing, stuck pixels, clouding, backlight bleed, and top/bottom color uniformity.
 
 ---
 
